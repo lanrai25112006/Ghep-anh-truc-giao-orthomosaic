@@ -1,0 +1,19 @@
+# Thư viện cốt lõi cho toàn bộ pipeline (Bước 2 -> Bước 5)
+numpy>=1.24.0
+pandas>=2.0.0
+matplotlib>=3.7.0
+opencv-python>=4.8.0
+Pillow>=10.0.0
+scipy>=1.10.0
+
+# Xuất ảnh GeoTIFF chuẩn GIS (EPSG:32617) và đối chiếu WebODM ở Bước 5
+rasterio>=1.3.0
+
+# Hỗ trợ chạy Jupyter Notebook trên máy cá nhân (Local PC)
+jupyter>=1.0.0
+ipykernel>=6.25.0
+
+# TÙY CHỌN: Tăng tốc so khớp RootSIFT bằng GPU CUDA ở Bước 3.
+# Nếu không cài hoặc máy không có GPU, Bước 3 sẽ tự động chạy trên CPU (FLANN đa luồng).
+# Để cài bản hỗ trợ CUDA, xem hướng dẫn tại: https://pytorch.org/get-started/locally/
+# torch>=2.0.0
