@@ -17,7 +17,7 @@ Do_an_Xu_ly_anh - Ghep_anh_truc_giao/
 │   ├── Buoc4_SfM_3D_Bundle_Adjustment.ipynb
 │   └── Buoc5_DSM_Ortho_Seamline_GeoTIFF.ipynb
 └── dataset/
-    └── odm-sheffield-cross-<mã_ngẫu_nhiên>/    # Giải nén trực tiếp vào dataset/ (không cần đổi tên)
+    └── odm-sheffield-cross-.../    # Giải nén trực tiếp vào dataset/ (không cần đổi tên)
         ├── images/                             # 172 ảnh gốc UAV (*.JPG, 4000x3000 px)
         ├── cameras.json                        # Ma trận nội tại K và hệ số méo thấu kính D
         ├── images.json                         # Tọa độ GPS EXIF của từng ảnh
@@ -26,7 +26,7 @@ Do_an_Xu_ly_anh - Ghep_anh_truc_giao/
             └── odm_orthophoto.tif              # Ảnh trực giao WebODM để đối chiếu (tùy chọn)
 ```
 
-> **Lưu ý:** Cả 4 notebook đều tự động quét và nhận diện thư mục dataset bên trong `dataset/` (hoặc `MyDrive/` trên Google Colab) dựa trên các tệp cấu trúc (`images/`, `cameras.json`, `images.json`), **không phụ thuộc vào mã hậu tố ngẫu nhiên** do DroneDB sinh ra khi tải về. Bạn cũng có thể giải nén trực tiếp các tệp vào trong `dataset/` mà không cần tạo thư mục con.
+> **Lưu ý:** Cả 4 notebook đều tự động quét và nhận diện thư mục dataset bên trong `dataset/` (hoặc `MyDrive/` trên Google Colab) dựa trên các tệp cấu trúc (`images/`, `cameras.json`, `images.json`). Bạn cũng có thể giải nén trực tiếp các tệp vào trong `dataset/` mà không cần tạo thư mục con.
 
 ---
 
