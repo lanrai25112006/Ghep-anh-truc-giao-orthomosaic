@@ -1,0 +1,638 @@
+\documentclass[12pt,a4paper]{report}
+
+% ==================== GÓI NGÔN NGỮ & BỐ CỤC ====================
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper, top=2.3cm, bottom=2.3cm, left=2.8cm, right=2.0cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.25}
+\usepackage{indentfirst}
+\setlength{\parindent}{0.8cm}
+\setlength{\parskip}{4pt}
+
+% ==================== TOÁN HỌC & KÝ HIỆU ====================
+\usepackage{amsmath, amssymb, amsfonts, bm}
+\numberwithin{equation}{chapter}
+
+% ==================== HÌNH ẢNH, BẢNG BIỂU & MÀU SẮC ====================
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage[font=small, labelfont=bf, textfont=it]{caption}
+\usepackage{booktabs, longtable, array, tabularx, ragged2e}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{B}[1]{>{\bfseries\RaggedRight\arraybackslash}p{#1}}
+\emergencystretch=2em
+\usepackage[table]{xcolor}
+\definecolor{Navy}{HTML}{1B365D}
+\definecolor{AccentBlue}{HTML}{1D4ED8}
+\definecolor{RowAlt}{HTML}{F4F7FB}
+
+% ==================== TIÊU ĐỀ, HEADER/FOOTER & HYPERREF ====================
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\Large\bfseries\color{Navy}}
+  {\chaptername\ \thechapter}{6pt}{\LARGE\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{-10pt}{16pt}
+
+\titleformat{\section}
+  {\normalfont\large\bfseries\color{AccentBlue}}
+  {\thesection}{0.6em}{}
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\itshape\color{Navy}}
+  {\thesubsection}{0.6em}{}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape\color{gray} Đồ án Xử lý ảnh}
+\fancyhead[R]{\small\itshape\color{gray} Pipeline Ghép ảnh trực giao Orthomosaic}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.2cm, itemsep=2pt, topsep=3pt}
+
+\usepackage[colorlinks=true, linkcolor=Navy, citecolor=AccentBlue, urlcolor=AccentBlue]{hyperref}
+
+% Macro chuẩn cho ma trận, vector và chuẩn
+\newcommand{\mat}[1]{\mathbf{#1}}
+\newcommand{\vect}[1]{\mathbf{#1}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+
+\begin{document}
+
+% ==================== TRANG BÌA ====================
+\begin{titlepage}
+\begin{center}
+    \vspace*{0.3cm}
+    {\large\bfseries\color{Navy} TRƯỜNG ĐẠI HỌC XÂY DỰNG HÀ NỘI}\\[0.2cm]
+    {\normalsize\bfseries\color{Navy} KHOA CÔNG NGHỆ THÔNG TIN}\\[1.6cm]
+
+    \rule{\linewidth}{1.5pt}\\[0.5cm]
+    {\LARGE\bfseries\color{Navy} BÁO CÁO ĐỒ ÁN}\\[0.3cm]
+    {\Large\bfseries\color{AccentBlue} XỬ LÝ ẢNH}\\[0.5cm]
+    \rule{\linewidth}{1.5pt}\\[1.4cm]
+
+    {\large\bfseries ĐỀ TÀI}\\[0.4cm]
+    {\Large\bfseries\color{Navy}
+    XÂY DỰNG PIPELINE GHÉP ẢNH TRỰC GIAO (ORTHOMOSAIC)\\
+    TỪ ẢNH UAV/DRONE}\\[2.2cm]
+
+    \begin{tabular}{>{\bfseries}l l}
+        Giảng viên hướng dẫn: & Nguyễn Đình Quý \\[0.3cm]
+        Sinh viên thực hiện: & 1. Lê Anh Nhật -- 0371269 \\[0.15cm]
+        & 2. Đặng Tiến Mạnh -- 0369869 \\[0.15cm]
+        & 3. Nguyễn Văn Thắng -- 0373269 \\[0.15cm]
+        & 4. Lê Quang Huy -- 0368469 \\
+    \end{tabular}
+
+    \vfill
+    {\large\bfseries\color{Navy} NĂM HỌC 2026 -- 2027}
+\end{center}
+\end{titlepage}
+
+% ==================== PHẦN ĐẦU (ĐÁNH SỐ LA MÃ) ====================
+\pagenumbering{roman}
+
+\chapter*{TÓM TẮT ĐỒ ÁN}
+\addcontentsline{toc}{chapter}{TÓM TẮT ĐỒ ÁN}
+
+Ảnh trực giao (Orthomosaic) là bản đồ ảnh hàng không đã được nắn chỉnh hình học theo phép chiếu trực giao, loại bỏ hoàn toàn méo thấu kính và độ lệch phối cảnh do chênh lệch địa hình, cho phép đo đạc trực tiếp khoảng cách và diện tích thực địa theo hệ tọa độ địa lý chuẩn GIS. Các phần mềm chuyên dụng như WebODM (OpenDroneMap) thường kết hợp nhiều công cụ C++/CUDA đóng gói phức tạp (OpenSfM, OpenMVS, MVS-Texturing, GDAL).
+
+Trong đồ án này, nhóm xây dựng hoàn chỉnh một pipeline ghép ảnh trực giao từ đầu bằng Python (OpenCV, SciPy, NumPy, PyTorch GPU và Rasterio) mô phỏng các công đoạn cốt lõi của WebODM trên bộ dữ liệu thực tế gồm $172$ ảnh drone DJI FC300S ($4000\times 3000\text{ px}$). Hệ thống gồm 4 giai đoạn:
+\begin{enumerate}
+    \item Tiền xử lý ảnh tách 2 nhánh độ phân giải (khử méo Brown-Conrady, lọc ảnh mờ Laplacian, CLAHE LAB + Bilateral).
+    \item Trích xuất RootSIFT mật độ $15{,}000$ đặc trưng/ảnh, so khớp đối xứng trên GPU PyTorch FP16 kết hợp Essential Matrix RANSAC song song đa luồng và gom Feature Tracks bằng Union-Find.
+    \item Tái tạo 3D Incremental SfM, Sparse Jacobian Bundle Adjustment, Georeferenced BA (tự động hiệu chỉnh độ lệch hệ cao độ GPS--GCP) và tái tạo đám mây điểm bán dày bằng Semi-Dense StereoSGBM + Left-Right Check + Voxel 2.5D Median.
+    \item Dựng DSM 2 lớp (Hybrid Core--Border DSM), trực giao hóa vi sai ở độ phân giải gốc $4000\times 3000$ (\texttt{INTER\_CUBIC}), cân màu toàn cục AutoStitch có ràng buộc cân bằng trắng, hòa trộn Multi-Band Laplacian 4 tầng và xuất GeoTIFF chuẩn \texttt{EPSG:32617}.
+\end{enumerate}
+
+Kết quả thực nghiệm đăng ký thành công $172/172$ ảnh ($100\%$), sai số tái chiếu sau BA đạt $1.034\text{ px}$ trên ảnh $2400\text{ px}$, sai số GCP XY đạt $0.436\text{ m}$. Ảnh Orthomosaic đầu ra kích thước $5549\times 4280\text{ px}$ ($\text{GSD} = 4.0\text{ cm/px}$), bảo toàn tốt hình khối mái nhà, đường thẳng và viền bản đồ đầy đặn.
+
+% ==================== MỤC LỤC & DANH MỤC ====================
+\tableofcontents
+\listoffigures
+\addcontentsline{toc}{chapter}{DANH MỤC HÌNH ẢNH}
+\listoftables
+\addcontentsline{toc}{chapter}{DANH MỤC BẢNG BIỂU}
+
+% ==================== DANH MỤC CÁC TỪ VIẾT TẮT ====================
+\chapter*{DANH MỤC CÁC TỪ VIẾT TẮT}
+\addcontentsline{toc}{chapter}{DANH MỤC CÁC TỪ VIẾT TẮT}
+
+\renewcommand{\arraystretch}{1.25}
+\rowcolors{2}{RowAlt}{white}
+\begin{longtable}{|>{\bfseries\centering\arraybackslash}p{2.6cm}|L{5.6cm}|L{6.8cm}|}
+\hline
+\rowcolor{Navy}
+\textcolor{white}{\textbf{Từ viết tắt}} &
+\textcolor{white}{\textbf{Dạng đầy đủ (Tiếng Anh)}} &
+\textcolor{white}{\textbf{Nghĩa tiếng Việt / Chức năng}} \\
+\hline
+\endfirsthead
+\hline
+\rowcolor{Navy}
+\textcolor{white}{\textbf{Từ viết tắt}} &
+\textcolor{white}{\textbf{Dạng đầy đủ (Tiếng Anh)}} &
+\textcolor{white}{\textbf{Nghĩa tiếng Việt / Chức năng}} \\
+\hline
+\endhead
+\hline
+\endfoot
+AGL & Above Ground Level & Độ cao bay tương đối so với mặt đất \\
+BA & Bundle Adjustment & Điều chỉnh chùm tia -- tối ưu phi tuyến đồng thời tư thế camera và điểm 3D \\
+CLAHE & Contrast Limited Adaptive Histogram Equalization & Cân bằng lược đồ xám thích nghi giới hạn độ tương phản cục bộ \\
+CPU / GPU & Central / Graphics Processing Unit & Bộ xử lý trung tâm / Bộ xử lý đồ họa \\
+CUDA & Compute Unified Device Architecture & Nền tảng tính toán song song trên GPU của NVIDIA \\
+DSM & Digital Surface Model & Mô hình số bề mặt (bao gồm cả địa hình, nhà cửa, cây cối) \\
+DSU & Disjoint Set Union (Union-Find) & Cấu trúc dữ liệu tập hợp rời nhau dùng để gom Feature Tracks \\
+EPnP & Efficient Perspective-n-Point & Thuật toán giải nhanh bài toán ước lượng tư thế camera PnP \\
+EPSG & European Petroleum Survey Group & Hệ mã chuẩn quốc tế định danh hệ quy chiếu tọa độ (VD: \texttt{EPSG:32617}) \\
+EXIF / XMP & Exchangeable Image File / Extensible Metadata Platform & Siêu dữ liệu nhúng trong ảnh gốc (thông số máy ảnh, tọa độ GPS) \\
+FLANN & Fast Library for Approximate Nearest Neighbors & Thư viện tìm kiếm láng giềng gần nhất xấp xỉ trên cây KD-Tree \\
+FP16 & 16-bit Floating-Point Precision & Số thực dấu phẩy động 16-bit (tăng tốc nhân ma trận trên GPU) \\
+GCP & Ground Control Point & Điểm khống chế mặt đất dùng để địa tham chiếu chính xác mô hình 3D \\
+GDAL & Geospatial Data Abstraction Library & Thư viện xử lý và chuyển đổi dữ liệu không gian địa lý \\
+GeoTIFF & Georeferenced Tagged Image File Format & Định dạng ảnh TIFF có nhúng thông tin hệ tọa độ địa lý chuẩn GIS \\
+GIS & Geographic Information System & Hệ thống thông tin địa lý \\
+GPS & Global Positioning System & Hệ thống định vị toàn cầu \\
+GSD & Ground Sampling Distance & Độ phân giải mặt đất (kích thước thực tế trên mặt đất của 1 pixel) \\
+LAB & CIELAB Color Space & Không gian màu tách riêng kênh độ sáng ($L$) và 2 kênh sắc độ ($a, b$) \\
+LRC & Left--Right Consistency Check & Kiểm tra nhất quán thuận--nghịch trái--phải lọc nhiễu bản đồ thị sai \\
+LZW & Lempel--Ziv--Welch & Thuật toán nén ảnh không mất dữ liệu dùng khi xuất GeoTIFF \\
+MAE & Mean Absolute Error & Sai số tuyệt đối trung bình giữa hai ảnh \\
+MRF & Markov Random Field & Trường ngẫu nhiên Markov (dùng tối ưu chọn góc nhìn / đường nối) \\
+MSL & Mean Sea Level & Cao độ so với mực nước biển trung bình \\
+MVS & Multi-View Stereo & Tái tạo bề mặt 3D dày/bán dày từ nhiều góc nhìn \\
+ODM / WebODM & OpenDroneMap / Web OpenDroneMap & Bộ phần mềm mã nguồn mở xử lý ảnh UAV/Photogrammetry \\
+PnP & Perspective-n-Point & Bài toán ước lượng tư thế camera 6 bậc tự do từ các cặp điểm 3D--2D \\
+PSNR & Peak Signal-to-Noise Ratio & Tỷ số tín hiệu trên nhiễu đỉnh (đơn vị dB) \\
+RANSAC & Random Sample Consensus & Thuật toán ước lượng mẫu ngẫu nhiên loại bỏ điểm ngoại lai \\
+RMSE & Root Mean Square Error & Sai số toàn phương trung bình \\
+RootSIFT & Root Scale-Invariant Feature Transform & Biến thể SIFT chuẩn hóa $L_1$ và lấy căn bậc hai (khoảng cách Hellinger) \\
+SfM & Structure-from-Motion & Tái tạo cấu trúc 3D và quỹ đạo camera từ tập ảnh 2D \\
+SGBM & Semi-Global Block Matching & Thuật toán so khớp lập thể bán toàn cục tính bản đồ thị sai \\
+SIFT & Scale-Invariant Feature Transform & Thuật toán trích xuất đặc trưng bất biến tỷ lệ và góc quay \\
+SOR & Statistical Outlier Removal & Lọc thống kê loại bỏ điểm nhiễu ngoại lai trong đám mây điểm 3D \\
+SSIM & Structural Similarity Index Measure & Chỉ số đo độ tương đồng cấu trúc giữa hai ảnh \\
+SVD & Singular Value Decomposition & Phân tích giá trị kỳ dị của ma trận \\
+TRF & Trust Region Reflective & Thuật toán tối ưu hóa miền tin cậy cho bình phương tối thiểu phi tuyến \\
+UAV & Unmanned Aerial Vehicle & Thiết bị bay không người lái (Drone) \\
+UTM & Universal Transverse Mercator & Hệ tọa độ chiếu phẳng ngang Mercator theo múi (đơn vị mét) \\
+VRAM & Video Random Access Memory & Bộ nhớ chuyên dụng trên card đồ họa GPU \\
+WGS84 & World Geodetic System 1984 & Hệ quy chiếu trắc địa toàn cầu chuẩn GPS \\
+\end{longtable}
+\rowcolors{2}{}{}
+
+% ==================== BẢNG PHÂN CÔNG CÔNG VIỆC ====================
+\chapter*{BẢNG PHÂN CÔNG CÔNG VIỆC}
+\addcontentsline{toc}{chapter}{BẢNG PHÂN CÔNG CÔNG VIỆC}
+
+\renewcommand{\arraystretch}{1.28}
+\rowcolors{2}{RowAlt}{white}
+\begin{longtable}{|L{4.0cm}|L{11.0cm}|}
+\caption{Bảng phân công công việc giữa các thành viên trong nhóm.}
+\label{tab:task_assignment} \\
+\hline
+\rowcolor{Navy}
+\textcolor{white}{\textbf{Thành viên}} &
+\textcolor{white}{\textbf{Phân công công việc}} \\
+\hline
+\endfirsthead
+\multicolumn{2}{r}{\small\itshape (Tiếp theo Bảng~\ref{tab:task_assignment})} \\[2pt]
+\hline
+\rowcolor{Navy}
+\textcolor{white}{\textbf{Thành viên}} &
+\textcolor{white}{\textbf{Phân công công việc}} \\
+\hline
+\endhead
+\hline
+\endfoot
+\vspace{0.15cm}\textit{Lê Quang Huy --0368469} &
+\textbf{Bước 2 Tiền xử lý dữ liệu  (\texttt{Buoc2\_\allowbreak TienXuLy\_\allowbreak DataPreprocessing}):}
+\begin{itemize}[leftmargin=0.45cm, nosep, after=\vspace{2pt}]
+    \item Đọc tham số hiệu chuẩn từ \texttt{cameras.json}, chuyển đổi sang ma trận nội tại $\mat{K}$ và vector méo thấu kính Brown-Conrady $\vect{d}$.
+    \item Xây dựng bộ đánh giá độ sắc nét bằng phương sai toán tử Laplacian và lọc ảnh mờ trên toàn bộ $172$ ảnh UAV.
+    \item Thực hiện khử méo thấu kính (\texttt{cv2.undistort}), tăng cường tương phản cục bộ CLAHE trên kênh $L$ (LAB) kết hợp lọc nhiễu giữ biên Bilateral Filter.
+    \item Xuất song song 2 nhánh ảnh (\texttt{undistorted\_\allowbreak rgb/} $4000\times 3000\text{ px}$ cho Render và \texttt{preprocessed/} $2400\times 1800\text{ px}$ cho SIFT), vẽ biểu đồ chuỗi biến đổi.
+\end{itemize} \\
+\hline
+\vspace{0.15cm}\textit{Nguyễn Văn Thắng -- 0373269]} &
+\textbf{Bước 3 -- Trích xuất đặc trưng SIFT, So khớp \& Gom Feature Tracks (\texttt{Buoc3\_\allowbreak TrichXuat\_\allowbreak SIFT\_\allowbreak Tracks}):}
+\begin{itemize}[leftmargin=0.45cm, nosep, after=\vspace{2pt}]
+    \item Quy đổi tọa độ GPS từ \texttt{images.json} sang hệ mét cục bộ và xây dựng đồ thị cặp ứng viên lân cận ($18$ lân cận $\le 45\text{ m}$).
+    \item Trích xuất $15{,}000$ đặc trưng SIFT/ảnh, chuyển đổi sang RootSIFT (chuẩn hóa $L_1$ và căn bậc hai) kèm cơ chế lưu cache.
+    \item Cài đặt so khớp hai chiều đối xứng (Mutual Cross-Check + Lowe's Ratio Test) tăng tốc bằng GPU PyTorch FP16 (tự động fallback đa luồng CPU) và kiểm chứng hình học Epipolar bằng Essential Matrix RANSAC song song.
+    \item Gom chuỗi quan sát Feature Tracks ($\ge 3$ views) bằng Disjoint Set Union (Union-Find), xuất \texttt{clean\_\allowbreak tracks.json}, \texttt{two\_\allowbreak view\_\allowbreak tracks.json}.
+\end{itemize} \\
+\pagebreak
+\vspace{0.15cm}\textit{Đặng Tiến Mạnh -- 0369869]} &
+\textbf{Bước 4 -- Tái tạo 3D SfM, Bundle Adjustment \& Semi-Dense Stereo MVS (\texttt{Buoc4\_\allowbreak SfM\_\allowbreak 3D\_\allowbreak Bundle\_\allowbreak Adjustment}):}
+\begin{itemize}[leftmargin=0.45cm, nosep, after=\vspace{2pt}]
+    \item Chọn cặp hạt nhân (Seed Pair), phân rã Essential Matrix, thực hiện Incremental SfM (\texttt{solvePnPRansac} + \texttt{SOLVEPNP\_\allowbreak ITERATIVE}) và Local BA định kỳ mỗi $4$ camera.
+    \item Xây dựng ma trận mẫu thưa Jacobian $2M \times (6N + 3P)$, chạy Global Bundle Adjustment (TRF + Huber Loss) và Re-triangulation.
+    \item Địa tham chiếu Umeyama SVD sang UTM Zone 17N (\texttt{EPSG:32617}), xử lý độ lệch hệ cao độ GPS--GCP ($\Delta z_{\text{datum}}$), chạy Georeferenced Global BA (kèm Safety Rollback) và giao hội bổ sung điểm 2-view sạch.
+    \item Tái tạo đám mây điểm bán dày bằng Semi-Dense StereoSGBM + Left--Right Consistency Check + Voxel 2.5D Median, xuất \texttt{.PLY}/\texttt{.NPZ}.
+\end{itemize} \\
+\hline
+\vspace{0.15cm}\textit{Lê Anh Nhật -- 0371269} &
+\textbf{Bước 5 -- Hybrid DSM 2.5D, Trực giao hóa Full-Res \& Xuất GeoTIFF (\texttt{Buoc5\_\allowbreak DSM\_\allowbreak Ortho\_\allowbreak Seamline\_\allowbreak GeoTIFF}):}
+\begin{itemize}[leftmargin=0.45cm, nosep, after=\vspace{2pt}]
+    \item Dựng mô hình độ cao bề mặt DSM 2.5D lai 2 lớp (Hybrid Core--Border DSM) kết hợp lõi StereoSGBM (Grid Binning) với lớp nền Sparse êm phẳng ở vùng viền.
+    \item Thực hiện trực giao hóa vi sai Streaming ở độ phân giải gốc $4000\times 3000\text{ px}$ và xây dựng bản đồ phân vùng Seamline Nadir chống ghosting.
+    \item Giải hệ cân màu toàn cục AutoStitch có ràng buộc cân bằng trắng theo độ sáng chung và hòa trộn Multi-Band Laplacian 4 tầng (\texttt{INTER\_CUBIC}).
+    \item Xuất bản đồ trực giao GeoTIFF chuẩn GIS (\texttt{EPSG:32617}), đối chứng định lượng với WebODM (MAE, PSNR, SSIM, Phase Correlation nội bộ).
+\end{itemize} \\
+\end{longtable}
+\rowcolors{2}{}{}
+
+\clearpage
+\pagenumbering{arabic}
+
+% ==================== CHƯƠNG 1 ====================
+\chapter{Tổng quan bài toán và bộ dữ liệu sử dụng}
+
+\section{Đặt vấn đề và mục tiêu đề tài}
+Ảnh chụp từ thiết bị bay không người lái (UAV/Drone) tuân theo mô hình chiếu phối cảnh xuyên tâm (\textit{perspective projection}), vì vậy tồn tại 3 nguồn sai số hình học lớn:
+\begin{itemize}
+    \item Méo thấu kính xuyên tâm và tiếp tuyến;
+    \item Độ nghiêng góc chụp (\textit{pitch, roll, yaw});
+    \item Hiệu ứng dịch chuyển địa hình (\textit{Relief Displacement}) khiến các vật thể cao như mái nhà, hàng cây bị nghiêng đổ ra phía rìa ảnh theo quan hệ $\Delta r = \Delta Z \tan\theta$.
+\end{itemize}
+
+Nếu chỉ ghép ảnh 2D thông thường bằng ma trận Homography (như ghép ảnh panorama), các vật thể có chênh lệch độ cao sẽ bị bóng ma (\textit{ghosting}), đứt gãy đường thẳng và sai lệch tỉ lệ bản đồ. Do đó, mục tiêu của đồ án là xây dựng pipeline Photogrammetry 3D hoàn chỉnh để tái tạo cấu trúc bề mặt 2.5D/3D và thực hiện trực giao hóa vi sai (\textit{Differential Orthorectification}), tạo bản đồ ảnh trực giao chuẩn GIS (GeoTIFF) đồng thời đối chứng trực tiếp với phần mềm mã nguồn mở WebODM (ODX 3.8.5)~\cite{odm2026}.
+
+\section{Kiến trúc tổng thể của Pipeline}
+Pipeline của nhóm được tổ chức thành 4 module độc lập dạng Jupyter Notebook, truyền dữ liệu tuần tự qua các định dạng chuẩn (\texttt{.JPG}, \texttt{.JSON}, \texttt{.NPZ}, \texttt{.PLY}, \texttt{.TIF}):
+\begin{itemize}
+    \item \textbf{Bước 2 -- Tiền xử lý dữ liệu:} Khử méo thấu kính Brown-Conrady, lọc ảnh mờ bằng phương sai Laplacian và xuất song song 2 nhánh ảnh: ảnh màu gốc $4000\times 3000\text{ px}$ (render Bước 5) và ảnh tăng cường CLAHE + Bilateral $2400\times 1800\text{ px}$ (SIFT Bước 3).
+    \item \textbf{Bước 3 -- Trích xuất đặc trưng và so khớp:} Định vị cặp lân cận bằng tọa độ GPS ($18$ lân cận $\le 45\text{ m}$), trích xuất $15{,}000$ đặc trưng RootSIFT/ảnh, so khớp hai chiều đối xứng trên GPU PyTorch FP16 + Essential Matrix RANSAC đa luồng và gom chuỗi quan sát Feature Tracks (Union-Find).
+    \item \textbf{Bước 4 -- Tái tạo 3D, BA và Stereo MVS:} Incremental SfM (Seed Pair + PnP + Local BA), Global BA dùng ma trận thưa Jacobian, Georeferenced BA (Umeyama SVD + GPS + GCP có đồng bộ độ lệch cao độ), giao hội 2-view sạch và tái tạo đám mây điểm bán dày bằng Semi-Dense StereoSGBM.
+    \item \textbf{Bước 5 -- DSM, Trực giao hóa và Xuất GeoTIFF:} Dựng mô hình độ cao DSM 2.5D lai 2 lớp (Hybrid Core--Border DSM), chiếu ngược trực giao vi sai Full-Res $4000\times 3000$ (\texttt{INTER\_CUBIC}), phân vùng Seamline Nadir, cân màu toàn cục AutoStitch, hòa trộn Laplacian 4 tầng và xuất GeoTIFF \texttt{EPSG:32617}.
+\end{itemize}
+
+\section{Bộ dữ liệu thực nghiệm}
+Thông số bộ dữ liệu thực nghiệm được tổng hợp trong Bảng~\ref{tab:dataset}.
+
+\begin{table}[H]
+\centering
+\caption{Thông số bộ dữ liệu thực nghiệm và dữ liệu đối chứng.}
+\label{tab:dataset}
+\renewcommand{\arraystretch}{1.25}
+\rowcolors{2}{RowAlt}{white}
+\begin{tabular}{|B{4.6cm}|L{10.4cm}|}
+\hline
+\rowcolor{Navy}
+\textcolor{white}{\textbf{Thuộc tính}} & \textcolor{white}{\textbf{Thông số chi tiết}} \\
+\hline
+Tên bộ dữ liệu & \texttt{odm-\allowbreak sheffield-\allowbreak cross-\allowbreak OVhNGZbC} \\
+Thiết bị chụp và Cảm biến & DJI FC300S (Phantom 3), kích thước ảnh gốc $4000 \times 3000\text{ pixels}$ ($12\text{ MP}$) \\
+Tổng số lượng ảnh & $172$ ảnh (\texttt{DJI\_0054.JPG} đến \texttt{DJI\_0225.JPG}), đầy đủ tọa độ GPS EXIF \\
+Thông số nội tại (\texttt{cameras.json}) & $f_x = f_y = 2320.65\text{ px}$; $c_x = 2033.32\text{ px}, c_y = 1523.95\text{ px}$; hệ số $k_1, k_2, p_1, p_2, k_3$ (Brown-Conrady) \\
+Điểm khống chế mặt đất (\texttt{gcp\_file.txt}) & $5$ điểm GCP ($25$ quan sát ảnh), hệ tọa độ UTM Zone 17N (\texttt{EPSG:32617}), cao độ $Z = 3\text{ m}$ (MSL) \\
+Dữ liệu đối chứng & Bản đồ trực giao \texttt{odm\_\allowbreak orthophoto.tif} xuất từ WebODM / ODX 3.8.5 ($\text{GSD} = 5.0\text{ cm/px}$, \texttt{gcp: None}) \\
+\hline
+\end{tabular}
+\rowcolors{2}{}{}
+\end{table}
+
+% ==================== CHƯƠNG 2 ====================
+\chapter{Tiền xử lý dữ liệu ảnh (Bước 2)}
+
+\section{Hiệu chuẩn ma trận nội tại $\mat{K}$ và khử méo Brown-Conrady}
+Từ tệp \texttt{cameras.json} (theo quy ước chuẩn hóa của OpenSfM), ma trận nội tại camera $\mat{K} \in \mathbb{R}^{3\times 3}$ theo đơn vị pixel OpenCV và vector hệ số méo thấu kính $\vect{d} = [k_1, k_2, p_1, p_2, k_3]^\top$ được quy đổi theo công thức:
+\begin{equation}
+    \mat{K} = \begin{bmatrix} f_x & 0 & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{bmatrix},
+    \qquad
+    f_{\text{px}} = \tilde{f}_x \max(w, h), \quad
+    c_x = \frac{w}{2} + \tilde{c}_x \max(w, h), \quad
+    c_y = \frac{h}{2} + \tilde{c}_y \max(w, h).
+    \label{eq:K_matrix}
+\end{equation}
+
+Với $w = 4000$, $h = 3000$, ta thu được $f_x = f_y = 2320.65\text{ px}$, $c_x = 2033.32\text{ px}$, $c_y = 1523.95\text{ px}$ và các hệ số méo $k_1 = -0.0154$, $k_2 = 0.0097$, $p_1 = 0.0017$, $p_2 = 0.0006$, $k_3 = 0.0037$. Hàm \texttt{correct\_\allowbreak lens\_\allowbreak distortion} sử dụng \texttt{cv2.undistort} với \texttt{newCameraMatrix = K} để giữ nguyên ma trận nội tại $\mat{K}$.
+
+\section{Đánh giá độ sắc nét bằng toán tử Laplacian}
+Ảnh UAV bay trong điều kiện gió có thể bị nhòe chuyển động (\textit{motion blur}). Nhóm sử dụng phương sai đáp ứng đạo hàm bậc hai Laplacian để định lượng độ sắc nét của toàn bộ $172$ ảnh và đặt ngưỡng lọc động:
+\begin{equation}
+    S(I) = \mathrm{Var}\!\left(\nabla^2 I\right),
+    \qquad
+    T_{\text{blur}} = \max\!\left(50.0,\; 0.25 \cdot \mathrm{median}_k\, S(I_k)\right).
+    \label{eq:laplacian_var}
+\end{equation}
+Kết quả quét cho thấy độ nét trung vị đạt $372.0$, ngưỡng lọc là $93.0$ và toàn bộ $172$ ảnh đều đạt chuẩn (Hình~\ref{fig:b2_sharp}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{docx_fig_10.png}
+    \caption{Phân phối độ sắc nét Laplacian trên toàn bộ 172 ảnh đầu vào (trung vị $372.0$, ngưỡng lọc $93.0$).}
+    \label{fig:b2_sharp}
+\end{figure}
+
+\section{Xuất song song 2 nhánh ảnh và tăng cường chất lượng}
+Một thiết kế quan trọng của pipeline là xuất song song 2 thư mục ảnh cho 2 mục đích khác nhau:
+\begin{itemize}
+    \item \textbf{Nhánh 1 -- \texttt{undistorted\_\allowbreak rgb/} (Render):} Khử méo Brown-Conrady và giữ nguyên độ phân giải gốc $4000\times 3000\text{ px}$ cùng màu sắc tự nhiên để giữ nguyên độ nét cho Bước 5 trực giao hóa.
+    \item \textbf{Nhánh 2 -- \texttt{preprocessed/} (SIFT):} Thu nhỏ về $2400\times 1800\text{ px}$ (\texttt{INTER\_AREA}), sau đó áp dụng cân bằng tương phản cục bộ CLAHE trên kênh độ sáng $L$ trong không gian màu LAB (\texttt{clip\_\allowbreak limit = 1.5}, \texttt{tileGridSize = 8$\times$8}) kết hợp lọc nhiễu giữ biên Bilateral Filter nhẹ ($d = 5$, $\sigma_{\text{color}} = \sigma_{\text{space}} = 15$) nhằm làm nổi bật vân bề mặt cỏ/mái nhà mà không làm mờ góc cạnh đặc trưng cho SIFT.
+\end{itemize}
+Toàn bộ $172$ ảnh được xử lý và kiểm đếm đầy đủ trên đĩa (có cơ chế thử lại I/O 3 lần chống lỗi đọc/ghi, Hình~\ref{fig:b2_chain}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth]{docx_fig_05.png}
+    \caption{Chuỗi biến đổi 6 công đoạn tiền xử lý trên ảnh mẫu (từ ảnh gốc $4000\times 3000$ đến 2 nhánh đầu ra).}
+    \label{fig:b2_chain}
+\end{figure}
+
+% ==================== CHƯƠNG 3 ====================
+\chapter{Trích xuất SIFT, so khớp và gom Feature Tracks (Bước 3)}
+
+\section{Tối ưu hóa không gian ghép cặp bằng tọa độ GPS}
+Ghép vét cạn $172$ ảnh đòi hỏi $\binom{172}{2} = 172\times 171/2 = 14{,}706$ cặp, vừa tốn thời gian vừa dễ sinh cặp ghép giả ở những vùng cỏ lặp lại. Nhóm chuyển đổi tọa độ kinh/vĩ độ từ \texttt{images.json} sang hệ mét phẳng cục bộ và chỉ chọn $18$ ảnh lân cận gần nhất trong bán kính $d_{ij} \le 45\text{ m}$ cho mỗi ảnh. Phương pháp này giảm xuống còn $1{,}772$ cặp ứng viên (giảm $88.0\%$ khối lượng tính toán) nhưng vẫn đảm bảo liên kết chéo chặt chẽ giữa các dải bay song song (Hình~\ref{fig:b3_gps}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth]{docx_fig_01.png}
+    \caption{Quỹ đạo bay UAV, đồ thị $1{,}772$ cặp ứng viên lân cận GPS và phân bố khoảng cách giữa các tâm ảnh.}
+    \label{fig:b3_gps}
+\end{figure}
+
+\section{Trích xuất SIFT và chuyển đổi RootSIFT}
+Trên ảnh \texttt{preprocessed} $2400\times 1800\text{ px}$ (ma trận $\mat{K}_{\text{work}}$ có $f_x = f_y = 1392.4\text{ px}$), nhóm trích xuất $15{,}000$ đặc trưng SIFT/ảnh~\cite{lowe2004} (\texttt{contrastThreshold = 0.015}, \texttt{edgeThreshold = 15}) để bắt được nhiều điểm đặc trưng hơn trên các mái nhà sáng màu và vạch kẻ đường. Sau đó, mỗi vector mô tả SIFT $128$ chiều $\vect{x}$ được chuyển sang RootSIFT~\cite{arandjelovic2012} để đo tương đồng theo nhân Hellinger:
+\begin{equation}
+    \vect{x}_{\text{root}} = \sqrt{\frac{\vect{x}}{\norm{\vect{x}}_1 + \varepsilon}}
+    \qquad \Longrightarrow \qquad
+    \norm{\vect{x}_{\text{root}}}_2 = 1.
+    \label{eq:rootsift}
+\end{equation}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth]{docx_fig_15.png}
+    \caption{Phân bố điểm đặc trưng SIFT (Rich Keypoints) và so sánh phân bố vector Standard SIFT vs RootSIFT.}
+    \label{fig:b3_sift}
+\end{figure}
+
+\section{Tăng tốc so khớp đối xứng trên GPU PyTorch và RANSAC song song}
+Vì mọi vector RootSIFT đều có chuẩn $L_2$ bằng $1$, khoảng cách Euclid giữa hai vector $\vect{a}, \vect{b}$ được tính chính xác bằng phép nhân ma trận:
+\begin{equation}
+    \norm{\vect{a} - \vect{b}}_2 = \sqrt{\max\!\left(0,\; 2 - 2\,(\vect{a}^\top \vect{b})\right)}.
+    \label{eq:gpu_dist}
+\end{equation}
+
+Nhóm cài đặt cơ chế tự động nhận diện phần cứng: khi có GPU CUDA, toàn bộ $15{,}000\times 15{,}000$ phép so khớp được tính chính xác (\textit{Exact Brute-Force}) bằng một phép nhân ma trận FP16 duy nhất (\texttt{torch.mm}) cho cả hai chiều $i \to j$ và $j \to i$, áp dụng Lowe's Ratio Test ($0.75$ / $0.78$) và lọc đối xứng \textit{Mutual Cross-Check} ngay trên VRAM. Khi không có GPU, hệ thống tự động chuyển sang nhánh chạy song song FLANN trên đa nhân CPU.
+
+Tiếp theo, hàm \texttt{verify\_\allowbreak pair\_\allowbreak ransac} kiểm chứng hình học cực hạn bằng Essential Matrix $\mat{E}$ qua RANSAC~\cite{hartley2004} (\texttt{cv2.findEssentialMat}, \texttt{threshold = 1.0 px}, \texttt{prob = 0.999}):
+\begin{equation}
+    \vect{x}_j^\top \mat{K}_{\text{work}}^{-\top} \mat{E}\, \mat{K}_{\text{work}}^{-1} \vect{x}_i = 0,
+    \label{eq:essential}
+\end{equation}
+chạy song song đa luồng (\texttt{ThreadPoolExecutor}) với $1{,}765/1{,}772$ cặp đạt chuẩn ($99.6\%$), trung bình $802.3$ inliers/cặp (tối đa $8{,}632$ inliers, Hình~\ref{fig:b3_match}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{docx_fig_13.png}
+    \caption{Đối chứng kết quả so khớp trước và sau kiểm chứng hình học Epipolar bằng Essential Matrix RANSAC.}
+    \label{fig:b3_match}
+\end{figure}
+
+\section{Gom Feature Tracks bằng Union-Find (DSU) và lưu cặp 2-view sạch}
+Các cặp điểm inlier được gom thành chuỗi quan sát đa góc nhìn bằng cấu trúc dữ liệu Disjoint Set Union (có nén đường đi \textit{Path Compression}), loại bỏ toàn bộ track có xung đột (2 keypoint khác nhau trên cùng 1 ảnh). Kết quả thu được $87{,}210$ Feature Tracks sạch ($\ge 3$ góc nhìn, độ dài trung bình $6.48$ ảnh/track, lớn nhất $86$ ảnh) phục vụ giải SfM/BA, đồng thời lưu riêng $117{,}507$ cặp điểm 2-view sạch vào \texttt{two\_\allowbreak view\_\allowbreak tracks.json} để giao hội bổ sung ở Bước 4 (Hình~\ref{fig:b3_summary}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth]{docx_fig_11.png}
+    \caption{Tổng hợp kết quả Bước 3 -- Đồ thị Match Graph, cặp Inliers tiêu biểu và phân bố độ dài Feature Tracks.}
+    \label{fig:b3_summary}
+\end{figure}
+
+% ==================== CHƯƠNG 4 ====================
+\chapter{Tái tạo 3D SfM, Bundle Adjustment và Semi-Dense Stereo MVS (Bước 4)}
+
+\section{Khởi tạo Seed Pair và Incremental SfM}
+Pipeline chọn cặp hạt nhân (\textit{Seed Pair}) có số Feature Tracks chung lớn và khoảng cách baseline GPS tối ưu ($4\text{--}25\text{ m}$), phân rã Essential Matrix (\texttt{cv2.recoverPose}) và giao hội đám mây điểm 3D sơ khởi. Sau đó, các camera còn lại được đăng ký tuần tự theo thứ tự có nhiều điểm 3D đã biết nhất thông qua \texttt{cv2.solvePnPRansac} (EPnP) + tinh chỉnh \texttt{SOLVEPNP\_\allowbreak ITERATIVE}, liên tục giao hội thêm điểm 3D mới và chạy Local Bundle Adjustment định kỳ mỗi $4$ camera (\texttt{max\_\allowbreak nfev = 35}) để triệt tiêu sai số trôi lũy tích. Toàn bộ $172/172$ camera được đăng ký thành công ($100\%$, Hình~\ref{fig:b4_growth}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth]{docx_fig_06.png}
+    \caption{Quá trình khởi tạo cặp hạt nhân và đường cong tăng trưởng đám mây điểm 3D theo số lượng camera.}
+    \label{fig:b4_growth}
+\end{figure}
+
+\section{Global Bundle Adjustment (Sparse Jacobian) và Re-triangulation}
+Sau khi đăng ký đủ $172$ camera, nhóm thực hiện Global Bundle Adjustment~\cite{triggs2000} tối ưu hóa phi tuyến đồng thời toàn bộ $6N$ tham số tư thế camera (vector quay Rodrigues $\vect{r}_j$ và tịnh tiến $\vect{t}_j$) cùng $3P$ tọa độ điểm 3D $\vect{X}_i \in \mathbb{R}^3$ nhằm tối thiểu hóa hàm sai số tái chiếu với hàm mất mát bền vững Huber Loss:
+\begin{equation}
+    \min_{\{\vect{r}_j, \vect{t}_j\},\, \{\vect{X}_i\}}
+    \sum_{(i,j)} \rho_{\text{Huber}}\!\left(\norm{\pi\!\left(\mat{K},\, \mat{R}(\vect{r}_j)\vect{X}_i + \vect{t}_j\right) - \vect{u}_{ij}}_2\right).
+    \label{eq:ba}
+\end{equation}
+
+Bằng cách khai báo ma trận mẫu thưa Jacobian kích thước $2M \times (6N + 3P)$ (mật độ phần tử khác $0$ chỉ $\sim 9.4\%$, Hình~\ref{fig:b4_spy}) cho bộ giải Trust Region Reflective (\texttt{scipy.optimize.least\_\allowbreak squares}, \texttt{ftol = xtol = 1e-\allowbreak 4}), bài toán hội tụ nhanh chóng. Tiếp đó, bước Re-triangulation giao hội lại các track còn thiếu và lọc điểm ngoại lai ($> 1.8\text{ px}$), đưa sai số tái chiếu RMSE từ $17.916\text{ px}$ giảm mạnh xuống $1.034\text{ px}$ ($\text{Mean} = 0.766\text{ px}$ trên ảnh $2400\text{ px}$) với $84{,}501$ điểm 3D sạch (Hình~\ref{fig:b4_err}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{docx_fig_02.png}
+    \caption{Cấu trúc khối thưa đặc trưng của ma trận Jacobian $2M \times (6N + 3P)$ trong Bundle Adjustment.}
+    \label{fig:b4_spy}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{docx_fig_16.png}
+    \caption{Đối chứng phân bố sai số tái chiếu trước và sau khi thực hiện Global Bundle Adjustment.}
+    \label{fig:b4_err}
+\end{figure}
+
+\section{Địa tham chiếu Umeyama SVD, xử lý lệch hệ cao độ và Georeferenced BA}
+Mô hình SfM ban đầu nằm trong hệ tọa độ cục bộ không có tỉ lệ mét thực. Nhóm dùng thuật toán Umeyama SVD~\cite{umeyama1991} ước lượng phép biến đổi đồng dạng 7 tham số ($s = 15.8786$, $\mat{R}_u$, $\vect{t}_u$) khớp tâm camera SfM với tọa độ UTM Zone 17N (\texttt{EPSG:32617}) từ GPS EXIF:
+\begin{equation}
+    \vect{X}^{\text{utm}} = s\,\mat{R}_u \vect{X}^{\text{sfm}} + \vect{t}_u,
+    \label{eq:umeyama}
+\end{equation}
+sau đó sơ chỉnh 2D bằng $5$ điểm khống chế GCP trong \texttt{gcp\_file.txt} (giảm sai số GCP XY từ $1.314\text{ m}$ xuống $0.436\text{ m}$).
+
+Một phát hiện quan trọng trong quá trình triển khai là sự xung đột hệ cao độ (\textit{Vertical Datum Mismatch}): cao độ GPS EXIF của DJI FC300S bị lệch âm (mặt đất ở khoảng $Z \approx -68\text{ m}$), trong khi cột cao độ của \texttt{gcp\_file.txt} là cao độ thực địa theo mực nước biển ($Z = +3\text{ m}$). Nếu đưa thẳng $Z = +3\text{ m}$ vào tối ưu 3D sẽ khiến điểm GCP nằm phía trên máy bay và làm vỡ hình học BA. Nhóm đã giải quyết triệt để bằng cách tự động ước lượng độ lệch hệ cao độ:
+\begin{equation}
+    \Delta z_{\text{datum}} = \mathrm{median}\!\left(Z_{\text{triangulated}} - Z_{\text{gcp}}\right) = -70.87\text{ m}
+    \label{eq:datum_offset}
+\end{equation}
+để đồng bộ cao độ GCP trước khi chạy Georeferenced Global BA (tích hợp đồng thời phương trình tái chiếu SIFT, ràng buộc tâm camera GPS $\sigma_{xy} = 3\text{ m}$, $\sigma_z = 5\text{ m}$ và $25$ quan sát GCP), kèm cơ chế kiểm chứng an toàn (\textit{Safety Rollback}). Kết quả giữ nguyên $\text{Reproj RMSE} = 1.034\text{ px}$, $\text{GPS RMSE XY} = 1.911\text{ m}$ và $\text{GCP RMSE XY} = 0.436\text{ m}$ (Hình~\ref{fig:b4_utm}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{docx_fig_12.png}
+    \caption{Đám mây điểm 3D màu thực tế trong hệ UTM Zone 17N và đối chứng sai số căn chỉnh vị trí GPS.}
+    \label{fig:b4_utm}
+\end{figure}
+
+\section{Giao hội bổ sung 2-view và Tái tạo bán dày Semi-Dense Stereo MVS (StereoSGBM)}
+Đám mây điểm Sparse SIFT tuy rất chính xác về mặt hình học nhưng thưa thớt trên các bề mặt ít góc cạnh (mái nhà trắng, đường nhựa), gây méo cạnh mái nhà khi trực giao hóa. Để khắc phục hạn chế này, nhóm bổ sung 2 công đoạn:
+\begin{itemize}
+    \item \textbf{1. Giao hội bổ sung 2-view sạch:} Từ $117{,}507$ cặp điểm 2-view ở Bước 3, giao hội bổ sung các điểm thỏa góc hội tụ parallax $\gamma \ge 3^\circ$ và sai số tái chiếu $< 0.8\text{ px}$ trên cả 2 ảnh, thu thêm $+99{,}327$ điểm 3D sạch (nâng tổng Sparse lên $183{,}828$ điểm).
+    \item \textbf{2. Semi-Dense Stereo MVS (StereoSGBM + LRC + Voxel Median):} Tự động chọn $180$ cặp ảnh stereo lân cận tối ưu (baseline $B \in [0.08, 0.40] \times H_{\text{AGL}}$, góc lệch quang trục $< 20^\circ$), nắn phẳng epipolar bằng \texttt{cv2.stereoRectify} (hỗ trợ cả dải bay ngang và dọc), tính bản đồ thị sai bằng \texttt{cv2.StereoSGBM\_\allowbreak create}~\cite{hirschmuller2008} (ảnh $1000\times 750\text{ px}$), lọc nhiễu bằng kiểm tra nhất quán hai chiều Left--Right Consistency Check:
+    \begin{equation}
+        \left|d_L(u,v) - d_R\!\left(\mathrm{round}(u - d_L(u,v)),\, v\right)\right| \le 1.5\text{ px},
+        \label{eq:lrc}
+    \end{equation}
+    và gộp vào lưới Voxel 2.5D kích thước $0.15\times 0.15\text{ m}$ (chỉ giữ ô được $\ge 2$ cặp stereo độc lập xác nhận và lấy trung vị độ cao $Z$).
+\end{itemize}
+Bước StereoSGBM tạo ra $90{,}289{,}110$ điểm thô và lọc gộp thành $1{,}553{,}643$ điểm bán dày sạch. Đám mây điểm được lưu nén dưới dạng tọa độ cục bộ \texttt{float32} cộng gốc \texttt{utm\_origin} \texttt{float64} trong \texttt{sfm\_\allowbreak bundle\_\allowbreak output.npz} để vừa nhẹ bộ nhớ vừa giữ độ chính xác (Hình~\ref{fig:b4_report}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth]{docx_fig_08.png}
+    \caption{Báo cáo tổng hợp Bước 4 -- Đám mây điểm 3D UTM, hiệu quả Global BA và Umeyama Georeferencing.}
+    \label{fig:b4_report}
+\end{figure}
+
+% ==================== CHƯƠNG 5 ====================
+\chapter{Dựng Hybrid DSM 2.5D, Trực giao hóa Full-Res và xuất GeoTIFF (Bước 5)}
+
+\section{Dựng mô hình độ cao bề mặt DSM 2.5D lai 2 lớp (Hybrid Core--Border DSM)}
+Khi dựng DSM từ $1{,}552{,}663$ điểm bán dày ở độ phân giải mặt đất $\text{GSD} = 4.0\text{ cm/px}$ (lưới $5549 \times 4280\text{ px}$), nhóm phát hiện nếu ngoại suy trực tiếp bằng phương pháp láng giềng gần nhất (\texttt{nearest}) ra ngoài vùng bao StereoSGBM, độ cao của các tán cây/mái nhà sát mép sẽ bị kéo dài ra vùng đất trống ngoài rìa, gây bóp méo nặng biên ảnh. Nhóm đề xuất giải pháp Hybrid Core--Border DSM (\texttt{build\_\allowbreak hybrid\_\allowbreak dsm}):
+\begin{itemize}
+    \item \textbf{Lớp nền (\texttt{dsm\_base}):} Dựng từ đám mây Sparse đã lọc SOR (\texttt{griddata} tuyến tính + \texttt{medianBlur(5)}), đảm bảo mặt đất vùng viền ngoài luôn êm phẳng và bao lồi \texttt{hull\_valid} đầy đặn.
+    \item \textbf{Lớp lõi chi tiết (\texttt{dsm\_dense}):} Raster hóa $1.55$ triệu điểm StereoSGBM vào lưới ô $0.16\text{ m}$ bằng Grid Binning (giữ sắc nét đỉnh mái nhà và hàng cây), nội suy tuyến tính cho các ô trống nhỏ bên trong và lọc giữ cạnh \texttt{medianBlur(3)} + \texttt{bilateralFilter} ($\sigma_{\text{color}} = 1.5$, $\sigma_{\text{space}} = 2.0$).
+    \item \textbf{Hòa trộn mềm Lõi $\leftrightarrow$ Viền:} Co biên mặt nạ vùng lõi StereoSGBM vào trong $\sim 1.5\text{ m}$ (\texttt{MORPH\_CLOSE} + \texttt{MORPH\_ERODE}) rồi làm mượt bằng \texttt{GaussianBlur} tạo trọng số $w(r,c) \in [0, 1]$ để chuyển tiếp êm:
+    \begin{equation}
+        \text{DSM}(r, c) = w(r, c)\,\text{DSM}_{\text{dense}}(r, c) + \left(1 - w(r, c)\right)\text{DSM}_{\text{base}}(r, c).
+        \label{eq:hybrid_dsm}
+    \end{equation}
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth]{docx_fig_07.png}
+    \caption{Đám mây điểm 3D sau lọc, bản đồ độ cao Hybrid DSM 2.5D ($\text{GSD} = 4.0\text{ cm}$) và mặt cắt địa hình ngang tâm bản đồ.}
+    \label{fig:b5_dsm}
+\end{figure}
+
+\section{Trực giao hóa vi sai Full-Resolution và Bản đồ Seamline Nadir}
+Với mỗi pixel $(r, c)$ trên lưới bản đồ có tọa độ thực $(X, Y)$ và độ cao $Z = \text{DSM}[r, c]$, hệ thống chiếu ngược điểm 3D lên ảnh gốc độ phân giải đầy đủ $4000\times 3000\text{ px}$ thông qua ma trận chiếu $\mat{P}_k = \mat{K}_{\text{render}}[\mat{R}_k \mid \vect{t}_k]$ (với \texttt{border\_\allowbreak margin = 2.5\%} giữ đầy đủ vùng viền ảnh) bằng cơ chế Streaming Low-RAM theo từng vùng bao (\textit{bounding box}) của camera. Để chống hiện tượng bóng ma (\textit{ghosting}), mỗi pixel chỉ chọn duy nhất 1 ảnh có khoảng cách tới tâm quang học nhỏ nhất (góc nhìn thẳng đứng nhất):
+\begin{equation}
+    d_{\text{nadir}}(u, v) = \sqrt{(u - c_x)^2 + (v - c_y)^2}.
+    \label{eq:nadir_dist}
+\end{equation}
+Độ phủ đạt $23{,}203{,}736\text{ pixels}$ (Hình~\ref{fig:b5_seam}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{docx_fig_03.png}
+    \caption{Bản đồ phân vùng Seamline Nadir ($172$ ảnh) và mẫu ảnh trực giao hóa vi sai cục bộ của một camera.}
+    \label{fig:b5_seam}
+\end{figure}
+
+\section{Cân màu toàn cục AutoStitch và Multi-Band Laplacian Blending}
+Do điều kiện mây và góc nắng thay đổi trong quá trình bay, các ảnh drone có độ sáng khác nhau. Nhóm xây dựng hệ phương trình bình phương tối thiểu AutoStitch Global Gain Compensation~\cite{brown2007} với hệ số điều chuẩn $\alpha = 0.25$ trên toàn bộ các vùng chồng lấn:
+\begin{equation}
+    \min_{\vect{g}^{(c)}} \sum_{(i,j)} w_{ij}\left(g_i^{(c)} \bar{I}_{ij}^{(c)} - g_j^{(c)} \bar{I}_{ji}^{(c)}\right)^2 + \alpha \sum_{i=1}^{N}\left(g_i^{(c)} - 1\right)^2,
+    \label{eq:gain}
+\end{equation}
+kết hợp ràng buộc cân bằng trắng theo độ sáng chung (giới hạn trong $[0.85, 1.18]$):
+\begin{equation}
+    g_{\text{final}}^{(c)} = \mathrm{clip}\!\left(0.70\, g_{\text{luma}} + 0.30\, g_{\text{channel}}^{(c)},\; 0.85,\; 1.18\right)
+    \label{eq:gain_wb}
+\end{equation}
+để 3 kênh B--G--R bám sát nhau, không bị ám màu hay chạm trần cực đoan (Hình~\ref{fig:b5_gain}). Cuối cùng, ảnh màu đã cân sáng được nội suy Bicubic (\texttt{cv2.INTER\_\allowbreak CUBIC}) và hòa trộn theo phân vùng Seamline Nadir bằng tháp Laplacian đa dải tần 4 tầng~\cite{burt1983}, giúp xóa mờ hoàn toàn đường nối ghép ảnh trong khi vẫn bảo toàn sắc nét vạch kẻ và cạnh mái nhà.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{docx_fig_14.png}
+    \caption{Biểu đồ hệ số cân màu toàn cục AutoStitch của 172 ảnh (3 kênh B--G--R bám khít trong dải $0.850\text{--}1.180$).}
+    \label{fig:b5_gain}
+\end{figure}
+
+\section{Xuất GeoTIFF chuẩn GIS và sản phẩm trực giao hoàn chỉnh}
+Sản phẩm cuối cùng được xuất ra tệp \texttt{orthophoto\_\allowbreak pipeline\_\allowbreak result.tif} định dạng GeoTIFF 4 kênh (RGBA, nén LZW, Tiled) gắn hệ tọa độ chuẩn \texttt{EPSG:32617} (WGS 84 / UTM zone 17N), có thể mở trực tiếp trên QGIS/ArcGIS (Hình~\ref{fig:b5_final}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth]{docx_fig_09.png}
+    \caption{Tổng hợp sản phẩm hoàn chỉnh -- Hybrid DSM 2.5D, Bản đồ Seamline Nadir đầy đủ và Ảnh Trực Giao Orthomosaic.}
+    \label{fig:b5_final}
+\end{figure}
+
+% ==================== CHƯƠNG 6 ====================
+\chapter{Thực nghiệm, đối chứng WebODM}
+
+\section{Đối chứng định lượng với Ground Truth WebODM (ODX 3.8.5)}
+Khi chiếu lại (\textit{reproject}) tệp \texttt{odm\_\allowbreak orthophoto.tif} của WebODM về cùng lưới tọa độ với sản phẩm của nhóm trên $23{,}188{,}597$ pixel trùng khớp, các chỉ số sai số tuyệt đối trung bình (MAE) và tỷ số tín hiệu trên nhiễu đỉnh (PSNR) được tính theo:
+\begin{equation}
+    \text{MAE} = \frac{1}{3|\Omega|}\sum_{p\in\Omega}\sum_{c=1}^{3}\left|\hat{I}_c(p) - I_{\text{gt},c}(p)\right|,
+    \qquad
+    \text{PSNR} = 10\log_{10}\!\left(\frac{255^2}{\text{MSE}}\right),
+    \label{eq:mae_psnr}
+\end{equation}
+cho kết quả $\text{MAE} = 30.97 / 255$, $\text{PSNR} = 15.40\text{ dB}$ và $\text{SSIM} = 0.2194$ (Hình~\ref{fig:b6_gt}).
+
+Phép đo tương quan pha trên vùng lõi nội bộ (\textit{Phase Correlation} có cửa sổ Hanning, tránh nhiễu viền đen) cho thấy hai bản đồ có độ lệch dịch chuyển ngang toàn cục là $\Delta x = 41.77\text{ px}$, $\Delta y = 1.83\text{ px}$ (tương đương $1.672\text{ m}$ theo phương Đông--Tây). Nguyên nhân hoàn toàn nhất quán về mặt vật lý: bản chạy WebODM thực hiện với tham số \texttt{gcp: None} (chỉ dựa vào GPS EXIF có sai số $\sim 1.9\text{ m}$), trong khi pipeline của nhóm có tích hợp $5$ điểm khống chế mặt đất GCP ($\text{GCP RMSE XY} = 0.436\text{ m}$). Độ lệch ngang $\sim 42\text{ pixel}$ này khiến khi trừ từng pixel trên các đường vạch sân và mái nhà tạo ra 2 cột sai khác $\pm 60$ trên lược đồ và làm giảm SSIM/PSNR pixel-wise dù chất lượng thị giác của ảnh đạt tương đương $9/10\text{--}10/10$ so với WebODM.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth]{docx_fig_04.png}
+    \caption{Phân bố sai khác pixel và bảng kiểm định định lượng đối chứng giữa Pipeline của nhóm và WebODM.}
+    \label{fig:b6_gt}
+\end{figure}
+
+% ==================== CHƯƠNG 7 ====================
+\chapter{Kết luận, hạn chế và hướng phát triển}
+
+\section{Kết quả đạt được}
+\begin{itemize}
+    \item Xây dựng thành công chuỗi Photogrammetry ghép ảnh trực giao.
+    \item Giải quyết thành công các bài toán kỹ thuật thực tế: tăng tốc so khớp $15{,}000$ RootSIFT bằng GPU PyTorch FP16 (tự động fallback CPU), xử lý xung đột hệ cao độ GPS, tái tạo $1.55$ triệu điểm bán dày bằng StereoSGBM và đề xuất Hybrid Core--Border DSM giúp vừa giữ hình khối vuông vức vừa giữ viền bản đồ đầy đặn.
+    \item Sản phẩm ảnh trực giao GeoTIFF ($5549\times 4280\text{ px}$, $\text{GSD} = 4.0\text{ cm/px}$) có độ sắc nét, màu sắc tự nhiên và khả năng bảo toàn đường thẳng/hình khối đạt mức tương đương với phần mềm WebODM.
+\end{itemize}
+
+\section{Hạn chế còn tồn tại}
+\begin{itemize}
+    \item \textbf{Phụ thuộc metadata sẵn có:} Pipeline hiện tại đọc thông số nội tại từ \texttt{cameras.json} và tọa độ GPS từ \texttt{images.json} (có sẵn trong dataset) thay vì tự trích xuất trực tiếp từ thẻ EXIF/XMP của ảnh JPEG và tự hiệu chuẩn tiêu cự/méo thấu kính trong Bundle Adjustment.
+    \item \textbf{Chưa khử che khuất tuyệt đối (True-Ortho):} Bước trực giao hóa chưa tích hợp kiểm tra che khuất tia nhìn (Z-buffer / Ray Visibility Check) nên với các tòa nhà rất cao vẫn có thể xuất hiện lặp hình nhẹ ở chân tường đứng.
+    \item \textbf{Seamline Voronoi cứng:} Phân vùng Seamline dựa theo khoảng cách Nadir là đường biên hình học cứng, đôi khi vẫn đi ngang qua mái nhà thay vì tránh vật thể cao như thuật toán Graph-Cut / MRF.
+    \item \textbf{Kiểm định địa lý độc lập:} Do bộ dữ liệu chỉ có $5$ điểm GCP, cả $5$ điểm đều được dùng trong quá trình nắn tọa độ nên chưa tách được tập Check Points độc lập để đánh giá sai số kiểm định ngoài mẫu.
+\end{itemize}
+
+\section{Hướng phát triển tương lai}
+\begin{itemize}
+    \item Bổ sung module tự đọc EXIF/XMP GPS \& tự tối ưu các tham số nội tại $(f, k_1, k_2)$ ngay trong Sparse Bundle Adjustment để chạy độc lập trên bất kỳ bộ ảnh drone thô nào.
+    \item Cài đặt kiểm tra che khuất Z-buffer (True Orthophoto) và tối ưu hóa đường nối Seamline bằng thuật toán Graph-Cut / Dynamic Programming tránh cắt qua biên độ cao DSM.
+    \item Đa luồng hóa bước StereoSGBM và trực giao hóa Streaming để rút ngắn tổng thời gian xử lý xuống.
+\end{itemize}
+
+% ==================== TÀI LIỆU THAM KHẢO ====================
+\begin{thebibliography}{9}
+\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+
+\bibitem{lowe2004}
+D. G. Lowe, ``Distinctive Image Features from Scale-Invariant Keypoints,'' \textit{International Journal of Computer Vision (IJCV)}, vol. 60, no. 2, pp. 91--110, 2004.
+
+\bibitem{arandjelovic2012}
+R. Arandjelovic and A. Zisserman, ``Three things everyone should know to improve object retrieval,'' in \textit{Proc. IEEE Conf. Computer Vision and Pattern Recognition (CVPR)}, pp. 2911--2918, 2012.
+
+\bibitem{hartley2004}
+R. Hartley and A. Zisserman, \textit{Multiple View Geometry in Computer Vision}, 2nd ed. Cambridge University Press, 2004.
+
+\bibitem{triggs2000}
+B. Triggs, P. F. McLauchlan, R. I. Hartley, and A. W. Fitzgibbon, ``Bundle Adjustment -- A Modern Synthesis,'' in \textit{Vision Algorithms: Theory and Practice}, LNCS 1883, pp. 298--372, 2000.
+
+\bibitem{umeyama1991}
+S. Umeyama, ``Least-Squares Estimation of Transformation Parameters Between Two Point Patterns,'' \textit{IEEE Trans. Pattern Analysis and Machine Intelligence (TPAMI)}, vol. 13, no. 4, pp. 376--380, 1991.
+
+\bibitem{hirschmuller2008}
+H. Hirschmüller, ``Stereo Processing by Semiglobal Matching and Mutual Information,'' \textit{IEEE Trans. Pattern Analysis and Machine Intelligence (TPAMI)}, vol. 30, no. 2, pp. 328--341, 2008.
+
+\bibitem{brown2007}
+M. Brown and D. G. Lowe, ``Automatic Panoramic Image Stitching using Invariant Features,'' \textit{International Journal of Computer Vision (IJCV)}, vol. 74, no. 1, pp. 59--73, 2007.
+
+\bibitem{burt1983}
+P. J. Burt and E. H. Adelson, ``A Multiresolution Spline With Application to Image Mosaics,'' \textit{ACM Trans. Graphics}, vol. 2, no. 4, pp. 217--236, 1983.
+
+\bibitem{odm2026}
+OpenDroneMap Contributors, ``OpenDroneMap (WebODM / ODX) \& OpenSfM Documentation,'' \url{https://docs.opendronemap.org/}, 2026.
+
+\end{thebibliography}
+
+\end{document}
